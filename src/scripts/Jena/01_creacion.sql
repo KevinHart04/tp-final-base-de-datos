@@ -2,6 +2,7 @@
 -- 01_creacion.sql
 -- Correr conectado a la base justicia.
 
+
 BEGIN;
 
 DO $$
@@ -25,9 +26,32 @@ DROP TABLE IF EXISTS Secretaria CASCADE;
 DROP TABLE IF EXISTS Profesion CASCADE;
 DROP TABLE IF EXISTS Nacionalidad CASCADE;
 
-DROP DOMAIN IF EXISTS dni, nombre, direccion, razon, duracion_meses,
-    estado_acusado, nivel_educacion, estado_civil,
-    tipo_parentesco, tipo_cambio_condena CASCADE;
+-- Borra lo que haya con el nombre de un dominio (dominio, enum o tabla de una version anterior)
+DO $$
+DECLARE
+    t RECORD;
+BEGIN
+    FOR t IN
+        SELECT n.nspname, ty.typname, ty.typtype, c.relkind
+        FROM pg_type ty
+        JOIN pg_namespace n ON n.oid = ty.typnamespace
+        LEFT JOIN pg_class c ON c.oid = ty.typrelid
+        WHERE n.nspname = current_schema()
+          AND ty.typname IN ('dni', 'nombre', 'direccion', 'razon', 'duracion_meses',
+                             'estado_acusado', 'nivel_educacion', 'estado_civil',
+                             'tipo_parentesco', 'tipo_cambio_condena')
+    LOOP
+        IF t.typtype = 'd' THEN
+            EXECUTE format('DROP DOMAIN %I.%I CASCADE', t.nspname, t.typname);
+        ELSIF t.relkind = 'v' THEN
+            EXECUTE format('DROP VIEW %I.%I CASCADE', t.nspname, t.typname);
+        ELSIF t.relkind IN ('r', 'p') THEN
+            EXECUTE format('DROP TABLE %I.%I CASCADE', t.nspname, t.typname);
+        ELSIF t.typtype IN ('e', 'b', 'c', 'r', 'm') THEN
+            EXECUTE format('DROP TYPE %I.%I CASCADE', t.nspname, t.typname);
+        END IF;
+    END LOOP;
+END $$;
 
 -- Dominios
 CREATE DOMAIN dni AS INTEGER CHECK (VALUE > 0);

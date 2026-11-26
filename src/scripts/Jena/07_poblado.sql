@@ -8,6 +8,12 @@
 --   Causa c        -> numeroInternoRegistro 1000 + c (c = 1..120)
 --   Acusado k      -> id k (k = 1..200)
 
+
+SELECT current_user AS usuario,
+       (SELECT rolsuper FROM pg_roles WHERE rolname = current_user) AS es_superusuario,
+       current_database() AS base,
+       current_schema() AS esquema;
+
 BEGIN;
 
 -- ---------------------------------------------------------------
@@ -165,10 +171,8 @@ DECLARE
 BEGIN
     FOR c IN 1..120 LOOP
         SELECT fechaAlta INTO v_alta FROM CausaJudicial WHERE numeroInternoRegistro = 1000 + c;
-
         v_inicio := v_alta + 30;
         v_duracion := CASE c % 4 WHEN 0 THEN 24 WHEN 1 THEN 60 WHEN 2 THEN 120 ELSE 240 END;
-
         IF c BETWEEN 101 AND 113 THEN
             v_inicio := v_alta + 5;
             v_duracion := 60;
@@ -184,7 +188,6 @@ BEGIN
             v_inicio := CURRENT_DATE + 30;
             v_duracion := 24;
         END IF;
-
         PERFORM sp_dictar_condena(
             c,
             v_inicio,
@@ -227,7 +230,6 @@ BEGIN
                     'Buena conducta', v_condena.id, 1);
         END LOOP;
     END LOOP;
-
     -- Consulta F: traslados
     --   vencidas: 1020 (4), 1021 (4), 1022 (5), 1023 (3), 1024 (3); vigente: 1025 (5)
     FOR v_condena IN
@@ -242,7 +244,6 @@ BEGIN
                     'Traslado por sobrepoblación', v_condena.id, v_destino);
         END LOOP;
     END LOOP;
-
     -- Resto de las condenas: una extension, un traslado y, si hace falta, una reduccion,
     -- hasta llegar a 250 cambios en total
     v_ronda := 1;
@@ -256,7 +257,6 @@ BEGIN
         LOOP
             EXIT WHEN (SELECT COUNT(*) FROM CambioCondena) >= 250;
             v_fecha := LEAST(v_condena.fechaInicio + v_ronda * 40, CURRENT_DATE);
-
             IF v_ronda = 1 THEN
                 INSERT INTO CambioCondena (fechaCambio, tipoCambio, razon, condena_id, mesesVariacion)
                 VALUES (v_fecha, 'EXTENSION_CONDENA', 'Incumplimiento de normas del penal', v_condena.id, 1);
@@ -297,7 +297,6 @@ BEGIN
     FOR c IN 107..110 LOOP
         PERFORM sp_resolver_causa(1000 + c, CURRENT_DATE - 2);
     END LOOP;
-
     FOR c IN SELECT generate_series(81, 100) UNION SELECT generate_series(114, 120) LOOP
         PERFORM sp_resolver_causa(1000 + c, (SELECT fechaAlta + 400 FROM CausaJudicial
                                              WHERE numeroInternoRegistro = 1000 + c));

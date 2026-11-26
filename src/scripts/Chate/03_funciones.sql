@@ -4,6 +4,16 @@
 
 BEGIN;
 
+DROP FUNCTION IF EXISTS fn_edad(INTEGER) CASCADE;
+DROP FUNCTION IF EXISTS fn_fecha_fin_condena(INTEGER) CASCADE;
+DROP FUNCTION IF EXISTS fn_domicilio_principal(INTEGER) CASCADE;
+DROP FUNCTION IF EXISTS fn_causas_secretaria(INTEGER) CASCADE;
+DROP FUNCTION IF EXISTS fn_condenados_con_cambios(INTEGER, INTEGER) CASCADE;
+DROP FUNCTION IF EXISTS fn_causas_con_familiares() CASCADE;
+DROP FUNCTION IF EXISTS fn_cantidad_prision_domiciliaria() CASCADE;
+DROP FUNCTION IF EXISTS fn_condenados_y_sobreseidos() CASCADE;
+DROP FUNCTION IF EXISTS fn_condenas_vencidas_con_traslados(INTEGER) CASCADE;
+
 -- Funciones auxiliares
 
 CREATE OR REPLACE FUNCTION fn_edad(p_dni INTEGER)
