@@ -1,22 +1,12 @@
 -- TPFI Base de Datos - Sistema de Justicia
 -- 03_funciones.sql
--- Correr despues de 02_vistas.sql.
 
 BEGIN;
-
-DROP FUNCTION IF EXISTS fn_edad(INTEGER) CASCADE;
-DROP FUNCTION IF EXISTS fn_fecha_fin_condena(INTEGER) CASCADE;
-DROP FUNCTION IF EXISTS fn_domicilio_principal(INTEGER) CASCADE;
-DROP FUNCTION IF EXISTS fn_causas_secretaria(INTEGER) CASCADE;
-DROP FUNCTION IF EXISTS fn_condenados_con_cambios(INTEGER, INTEGER) CASCADE;
-DROP FUNCTION IF EXISTS fn_causas_con_familiares() CASCADE;
-DROP FUNCTION IF EXISTS fn_cantidad_prision_domiciliaria() CASCADE;
-DROP FUNCTION IF EXISTS fn_condenados_y_sobreseidos() CASCADE;
-DROP FUNCTION IF EXISTS fn_condenas_vencidas_con_traslados(INTEGER) CASCADE;
+SET LOCAL ROLE propietario_sistema;
 
 -- Funciones auxiliares
 
-CREATE OR REPLACE FUNCTION fn_edad(p_dni INTEGER)
+CREATE FUNCTION fn_edad(p_dni INTEGER)
 RETURNS INTEGER
 LANGUAGE sql
 SECURITY INVOKER
@@ -26,7 +16,7 @@ AS $$
     WHERE p.dni = p_dni;
 $$;
 
-CREATE OR REPLACE FUNCTION fn_fecha_fin_condena(p_condena_id INTEGER)
+CREATE FUNCTION fn_fecha_fin_condena(p_condena_id INTEGER)
 RETURNS DATE
 LANGUAGE sql
 SECURITY INVOKER
@@ -36,7 +26,7 @@ AS $$
     WHERE c.id = p_condena_id;
 $$;
 
-CREATE OR REPLACE FUNCTION fn_domicilio_principal(p_dni INTEGER)
+CREATE FUNCTION fn_domicilio_principal(p_dni INTEGER)
 RETURNS INTEGER
 LANGUAGE sql
 SECURITY INVOKER
@@ -49,7 +39,7 @@ $$;
 -- Consultas A a F (solo leen vistas)
 
 -- Consulta A: causas de una secretaria en los ultimos 6 meses, por estado
-CREATE OR REPLACE FUNCTION fn_causas_secretaria(p_secretaria_id INTEGER)
+CREATE FUNCTION fn_causas_secretaria(p_secretaria_id INTEGER)
 RETURNS TABLE (
     numeroInternoRegistro INTEGER,
     fechaAlta DATE,
@@ -73,7 +63,7 @@ AS $$
 $$;
 
 -- Consulta B: condenados con al menos 5 extensiones o reducciones, de una secretaria
-CREATE OR REPLACE FUNCTION fn_condenados_con_cambios(p_secretaria_id INTEGER, p_minimo INTEGER DEFAULT 5)
+CREATE FUNCTION fn_condenados_con_cambios(p_secretaria_id INTEGER, p_minimo INTEGER DEFAULT 5)
 RETURNS TABLE (
     dni INTEGER,
     nombres VARCHAR,
@@ -97,7 +87,7 @@ AS $$
 $$;
 
 -- Consulta C: causas con familiares directos involucrados
-CREATE OR REPLACE FUNCTION fn_causas_con_familiares()
+CREATE FUNCTION fn_causas_con_familiares()
 RETURNS TABLE (
     numeroInternoRegistro INTEGER,
     dni1 INTEGER,
@@ -129,7 +119,7 @@ AS $$
 $$;
 
 -- Consulta D: cantidad de personas en prision domiciliaria a hoy
-CREATE OR REPLACE FUNCTION fn_cantidad_prision_domiciliaria()
+CREATE FUNCTION fn_cantidad_prision_domiciliaria()
 RETURNS INTEGER
 LANGUAGE sql
 SECURITY INVOKER
@@ -141,7 +131,7 @@ AS $$
 $$;
 
 -- Consulta E: personas que fueron condenadas en una causa y sobreseidas en otra
-CREATE OR REPLACE FUNCTION fn_condenados_y_sobreseidos()
+CREATE FUNCTION fn_condenados_y_sobreseidos()
 RETURNS TABLE (
     dni INTEGER,
     nombres VARCHAR,
@@ -163,7 +153,7 @@ AS $$
 $$;
 
 -- Consulta F: condenas vencidas con mas de 3 traslados de unidad carcelaria
-CREATE OR REPLACE FUNCTION fn_condenas_vencidas_con_traslados(p_minimo INTEGER DEFAULT 3)
+CREATE FUNCTION fn_condenas_vencidas_con_traslados(p_minimo INTEGER DEFAULT 3)
 RETURNS TABLE (
     condena_id INTEGER,
     dni INTEGER,
@@ -185,15 +175,5 @@ AS $$
       AND r.traslados > p_minimo
     ORDER BY r.traslados DESC;
 $$;
-
-ALTER FUNCTION fn_edad(INTEGER) OWNER TO propietario_sistema;
-ALTER FUNCTION fn_fecha_fin_condena(INTEGER) OWNER TO propietario_sistema;
-ALTER FUNCTION fn_domicilio_principal(INTEGER) OWNER TO propietario_sistema;
-ALTER FUNCTION fn_causas_secretaria(INTEGER) OWNER TO propietario_sistema;
-ALTER FUNCTION fn_condenados_con_cambios(INTEGER, INTEGER) OWNER TO propietario_sistema;
-ALTER FUNCTION fn_causas_con_familiares() OWNER TO propietario_sistema;
-ALTER FUNCTION fn_cantidad_prision_domiciliaria() OWNER TO propietario_sistema;
-ALTER FUNCTION fn_condenados_y_sobreseidos() OWNER TO propietario_sistema;
-ALTER FUNCTION fn_condenas_vencidas_con_traslados(INTEGER) OWNER TO propietario_sistema;
 
 COMMIT;

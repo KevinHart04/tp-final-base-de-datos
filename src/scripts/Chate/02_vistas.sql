@@ -1,46 +1,32 @@
 -- TPFI Base de Datos - Sistema de Justicia
 -- 02_vistas.sql
--- Correr despues de 01_creacion.sql.
 
 BEGIN;
+SET LOCAL ROLE propietario_sistema;
 
-DROP VIEW IF EXISTS vw_involucrados_causa CASCADE;
-DROP VIEW IF EXISTS vw_relaciones_familiares CASCADE;
-DROP VIEW IF EXISTS vw_causas_estado CASCADE;
-DROP VIEW IF EXISTS vw_condenas_detalle CASCADE;
-DROP VIEW IF EXISTS vw_domicilio_principal CASCADE;
-DROP VIEW IF EXISTS vw_resumen_cambios_condena CASCADE;
-
--- Personas que participan de cada causa, con su rol (consultas C y E)
+-- Personas de cada causa con su rol (consultas C y E)
 CREATE VIEW vw_involucrados_causa AS
-SELECT a.causa_id AS numeroInternoRegistro,
-       p.dni, p.nombres, p.apellidos,
-       'ACUSADO' AS rol,
-       a.estadoActual
+SELECT a.causa_id AS numeroInternoRegistro, p.dni, p.nombres, p.apellidos,
+       'ACUSADO' AS rol, a.estadoActual
 FROM Acusado a
 JOIN Persona p ON p.dni = a.persona_dni
 UNION ALL
-SELECT c.numeroInternoRegistro, p.dni, p.nombres, p.apellidos,
-       'JUEZ', NULL
+SELECT c.numeroInternoRegistro, p.dni, p.nombres, p.apellidos, 'JUEZ', NULL
 FROM CausaJudicial c
 JOIN Persona p ON p.dni = c.juez_dni
 UNION ALL
-SELECT c.numeroInternoRegistro, p.dni, p.nombres, p.apellidos,
-       'SECRETARIO', NULL
+SELECT c.numeroInternoRegistro, p.dni, p.nombres, p.apellidos, 'SECRETARIO', NULL
 FROM CausaJudicial c
 JOIN Persona p ON p.dni = c.secretario_dni;
 
 -- Relaciones de parentesco (consulta C)
 CREATE VIEW vw_relaciones_familiares AS
-SELECT r.id, r.persona_dni, r.familiar_dni, r.tipo
-FROM RelacionFamiliar r;
+SELECT id, persona_dni, familiar_dni, tipo
+FROM RelacionFamiliar;
 
--- Una fila por causa con su estado (consulta A)
+-- Cada causa con su estado (consulta A)
 CREATE VIEW vw_causas_estado AS
-SELECT c.numeroInternoRegistro,
-       c.fechaAlta,
-       c.fechaResolucion,
-       c.secretaria_id,
+SELECT c.numeroInternoRegistro, c.fechaAlta, c.fechaResolucion, c.secretaria_id,
        s.nombre AS secretaria,
        f.nombre AS fiscalia,
        c.juez_dni,
@@ -56,17 +42,13 @@ JOIN Persona se ON se.dni = c.secretario_dni;
 
 -- Cada condena con persona, causa, fecha de fin, lugar y situacion (consultas B, D y F)
 CREATE VIEW vw_condenas_detalle AS
-SELECT co.id AS condena_id,
-       co.acusado_id,
+SELECT co.id AS condena_id, co.acusado_id,
        p.dni, p.nombres, p.apellidos,
        a.causa_id AS numeroInternoRegistro,
        c.secretaria_id,
-       co.fechaInicio,
-       co.duracionMeses,
+       co.fechaInicio, co.duracionMeses,
        (co.fechaInicio + co.duracionMeses * INTERVAL '1 month')::DATE AS fechaFin,
-       co.fechaBajaLibertad,
-       co.domicilio_id,
-       co.unidadCarcelaria_id,
+       co.fechaBajaLibertad, co.domicilio_id, co.unidadCarcelaria_id,
        COALESCE(u.nombre, d.direccion) AS lugar,
        CASE
            WHEN co.fechaBajaLibertad IS NOT NULL THEN 'DADA DE BAJA'
@@ -100,12 +82,5 @@ SELECT co.id AS condena_id,
 FROM Condena co
 LEFT JOIN CambioCondena cc ON cc.condena_id = co.id
 GROUP BY co.id;
-
-ALTER VIEW vw_involucrados_causa OWNER TO propietario_sistema;
-ALTER VIEW vw_relaciones_familiares OWNER TO propietario_sistema;
-ALTER VIEW vw_causas_estado OWNER TO propietario_sistema;
-ALTER VIEW vw_condenas_detalle OWNER TO propietario_sistema;
-ALTER VIEW vw_domicilio_principal OWNER TO propietario_sistema;
-ALTER VIEW vw_resumen_cambios_condena OWNER TO propietario_sistema;
 
 COMMIT;

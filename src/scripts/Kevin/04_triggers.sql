@@ -1,11 +1,11 @@
 -- TPFI Base de Datos - Sistema de Justicia
 -- 04_triggers.sql
--- Correr despues de 03_funciones.sql.
 
 BEGIN;
+SET LOCAL ROLE propietario_sistema;
 
 -- 4.1 trg_persona_fecha: la fecha de nacimiento no puede ser futura
-CREATE OR REPLACE FUNCTION fn_validar_fecha_nacimiento()
+CREATE FUNCTION fn_validar_fecha_nacimiento()
 RETURNS TRIGGER
 SET search_path = public, pg_temp
 AS $$
@@ -17,15 +17,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_persona_fecha ON Persona;
 CREATE TRIGGER trg_persona_fecha
     BEFORE INSERT OR UPDATE ON Persona
     FOR EACH ROW
     EXECUTE FUNCTION fn_validar_fecha_nacimiento();
 
-
 -- 4.2 trg_propiedad_principal: un solo domicilio principal vigente por persona
-CREATE OR REPLACE FUNCTION fn_validar_propiedad_principal()
+CREATE FUNCTION fn_validar_propiedad_principal()
 RETURNS TRIGGER
 SET search_path = public, pg_temp
 AS $$
@@ -45,15 +43,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_propiedad_principal ON PropiedadDomicilio;
 CREATE TRIGGER trg_propiedad_principal
     BEFORE INSERT OR UPDATE ON PropiedadDomicilio
     FOR EACH ROW
     EXECUTE FUNCTION fn_validar_propiedad_principal();
 
-
 -- 4.3 trg_propiedad_rotacion: al cargar un nuevo dueno se cierra el periodo del anterior
-CREATE OR REPLACE FUNCTION fn_validar_propiedad_rotacion()
+CREATE FUNCTION fn_validar_propiedad_rotacion()
 RETURNS TRIGGER
 SECURITY DEFINER
 SET search_path = public, pg_temp
@@ -83,15 +79,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_propiedad_rotacion ON PropiedadDomicilio;
 CREATE TRIGGER trg_propiedad_rotacion
     BEFORE INSERT ON PropiedadDomicilio
     FOR EACH ROW
     EXECUTE FUNCTION fn_validar_propiedad_rotacion();
 
-
 -- 4.4 trg_acusado_estado: INDAGADO -> PROCESADO -> CONDENADO o SOBRESEIDO
-CREATE OR REPLACE FUNCTION fn_validar_acusado_estado()
+CREATE FUNCTION fn_validar_acusado_estado()
 RETURNS TRIGGER
 SET search_path = public, pg_temp
 AS $$
@@ -107,15 +101,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_acusado_estado ON Acusado;
 CREATE TRIGGER trg_acusado_estado
     BEFORE UPDATE ON Acusado
     FOR EACH ROW
     EXECUTE FUNCTION fn_validar_acusado_estado();
 
-
 -- 4.5 trg_condena_domiciliaria: un solo lugar de cumplimiento; si es domiciliaria, el domicilio principal
-CREATE OR REPLACE FUNCTION fn_validar_condena_domiciliaria()
+CREATE FUNCTION fn_validar_condena_domiciliaria()
 RETURNS TRIGGER
 SET search_path = public, pg_temp
 AS $$
@@ -141,15 +133,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_condena_domiciliaria ON Condena;
 CREATE TRIGGER trg_condena_domiciliaria
     BEFORE INSERT ON Condena
     FOR EACH ROW
     EXECUTE FUNCTION fn_validar_condena_domiciliaria();
 
-
 -- 4.6 trg_condena_solo_condenado: acusado CONDENADO y fechaInicio >= fechaAlta de la causa
-CREATE OR REPLACE FUNCTION fn_validar_condena_solo_condenado()
+CREATE FUNCTION fn_validar_condena_solo_condenado()
 RETURNS TRIGGER
 SET search_path = public, pg_temp
 AS $$
@@ -172,15 +162,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_condena_solo_condenado ON Condena;
 CREATE TRIGGER trg_condena_solo_condenado
     BEFORE INSERT ON Condena
     FOR EACH ROW
     EXECUTE FUNCTION fn_validar_condena_solo_condenado();
 
-
 -- 4.7 trg_condena_no_delete: las condenas no se borran, se dan de baja con fechaBajaLibertad
-CREATE OR REPLACE FUNCTION fn_validar_condena_no_delete()
+CREATE FUNCTION fn_validar_condena_no_delete()
 RETURNS TRIGGER
 SET search_path = public, pg_temp
 AS $$
@@ -189,15 +177,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_condena_no_delete ON Condena;
 CREATE TRIGGER trg_condena_no_delete
     BEFORE DELETE ON Condena
     FOR EACH ROW
     EXECUTE FUNCTION fn_validar_condena_no_delete();
 
-
 -- 4.8 trg_condena_update: duracion, unidad y domicilio solo cambian desde trg_cambio_aplicar
-CREATE OR REPLACE FUNCTION fn_validar_condena_update()
+CREATE FUNCTION fn_validar_condena_update()
 RETURNS TRIGGER
 SET search_path = public, pg_temp
 AS $$
@@ -217,15 +203,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_condena_update ON Condena;
 CREATE TRIGGER trg_condena_update
     BEFORE UPDATE ON Condena
     FOR EACH ROW
     EXECUTE FUNCTION fn_validar_condena_update();
 
-
 -- 4.9 trg_cambio_validacion: valida el cambio contra los datos de la condena
-CREATE OR REPLACE FUNCTION fn_validar_cambio_condena()
+CREATE FUNCTION fn_validar_cambio_condena()
 RETURNS TRIGGER
 SET search_path = public, pg_temp
 AS $$
@@ -262,15 +246,13 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_cambio_validacion ON CambioCondena;
 CREATE TRIGGER trg_cambio_validacion
     BEFORE INSERT ON CambioCondena
     FOR EACH ROW
     EXECUTE FUNCTION fn_validar_cambio_condena();
 
-
 -- 4.10 trg_cambio_aplicar: aplica a la Condena el cambio registrado
-CREATE OR REPLACE FUNCTION fn_aplicar_cambio_condena()
+CREATE FUNCTION fn_aplicar_cambio_condena()
 RETURNS TRIGGER
 SECURITY DEFINER
 SET search_path = public, pg_temp
@@ -302,22 +284,9 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS trg_cambio_aplicar ON CambioCondena;
 CREATE TRIGGER trg_cambio_aplicar
     AFTER INSERT ON CambioCondena
     FOR EACH ROW
     EXECUTE FUNCTION fn_aplicar_cambio_condena();
-
-
-ALTER FUNCTION fn_validar_fecha_nacimiento() OWNER TO propietario_sistema;
-ALTER FUNCTION fn_validar_propiedad_principal() OWNER TO propietario_sistema;
-ALTER FUNCTION fn_validar_propiedad_rotacion() OWNER TO propietario_sistema;
-ALTER FUNCTION fn_validar_acusado_estado() OWNER TO propietario_sistema;
-ALTER FUNCTION fn_validar_condena_domiciliaria() OWNER TO propietario_sistema;
-ALTER FUNCTION fn_validar_condena_solo_condenado() OWNER TO propietario_sistema;
-ALTER FUNCTION fn_validar_condena_no_delete() OWNER TO propietario_sistema;
-ALTER FUNCTION fn_validar_condena_update() OWNER TO propietario_sistema;
-ALTER FUNCTION fn_validar_cambio_condena() OWNER TO propietario_sistema;
-ALTER FUNCTION fn_aplicar_cambio_condena() OWNER TO propietario_sistema;
 
 COMMIT;
