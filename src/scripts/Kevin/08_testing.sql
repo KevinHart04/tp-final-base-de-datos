@@ -3,8 +3,7 @@
 -- Correr con el superusuario, despues del poblado. Cada prueba imprime "OK" o "FALLA".
 -- Las pruebas que esperan un error no cambian nada (el error deshace el bloque).
 -- Las que modifican datos terminan con RAISE SQLSTATE 'P0099' para deshacer lo que hicieron.
-SELECT current_database();
-SELECT COUNT(*) FROM pg_tables WHERE schemaname = 'public';
+
 -- T01: PK Persona, DNI repetido
 DO $$ BEGIN
     INSERT INTO Persona VALUES (30000001, 'Repetido', 'Repetido', '1990-01-01', 'SOLTERO', 'PRIMARIO', 1, NULL);
